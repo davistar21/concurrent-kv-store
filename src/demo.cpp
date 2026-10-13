@@ -24,7 +24,7 @@ int main() {
         answer = 42;
         };
     thread worker(task);
-    worker.join();
+    worker.join(); // join waits for a thread
     cout << answer << '\n';
     return 0;
 }
