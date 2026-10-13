@@ -1,0 +1,14 @@
+build*/
+*.exe
+*.obj
+*.o
+*.pdb
+*.ilk
+smoke
+store_tests
+store_bench
+.vs/
+**/x64/
+**/Debug/
+**/Release/
+*.vcxproj.user
