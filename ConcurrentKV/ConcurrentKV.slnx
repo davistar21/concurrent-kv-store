@@ -1,0 +1,8 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="kv_demo/kv_demo.vcxproj" Id="8ac037fa-6486-4909-8ab9-e2a9cb53f47a" />
+  <Project Path="kv_tests/kv_tests.vcxproj" Id="1406b838-9acb-4351-9c3e-aef113b55cb6" />
+</Solution>
