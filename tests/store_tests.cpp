@@ -4,15 +4,21 @@
 #include <string>
 //#include "kv/single_lock_store.hpp"
 #include "../include/kv/single_lock_store.hpp"
-// Lesson 04: add your require helper, contract tests, and failure reporting.
-// Lesson 07: extend the suite with concurrent tests for both store types.
-
+// Functional contract tests for the stores. Concurrent tests are in progress.
+#include <cstddef>
+#include <thread>
+#include <vector>
 using namespace std;
 using namespace kv;
 
 void require(bool condition, const string& message) {
     if (!condition) throw runtime_error(message);
 }
+
+template<class Work>
+void run_workers(size_t count, Work work) {
+}
+
 
 template<class Store>
 
@@ -50,6 +56,7 @@ void test_contract() {
 
 
 int main() {
+
     try {
         test_contract<SingleLockStore>();
         cout << "Contract tests passed" << endl;
