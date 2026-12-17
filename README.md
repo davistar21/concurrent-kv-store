@@ -1,60 +1,70 @@
-# Concurrent key-value store: build it, test it, explain it
+# Concurrent KV Store
 
-Your deadline is **September 30, 2026**. Start here on September 25. This is a guided implementation project, not a completed codebase: you will write the store, tests, and benchmark yourself. The lessons provide the contract, small examples, algorithms, Visual Studio build/run steps, expected observations, and debugging help. No external course is required.
+A thread-safe, in-memory key-value store written in C++17. The project compares two locking strategies against the same tests and workloads:
 
-Build a C++17 library that stores string keys and string values in memory. First protect one hash map with one mutex. Then partition keys across multiple independently locked maps and compare both implementations using the same tests and workloads.
+1. **Single-lock store:** one `std::unordered_map` guarded by one `std::mutex`. This is the simple, correct baseline.
+2. **Sharded store:** keys are hashed across a fixed number of shards, and each shard has its own map and mutex. Threads touching different shards don't wait on each other.
 
-## Read and build in order
+The question it answers: how much throughput does lock sharding actually buy, and under which workloads?
 
-**Current checkpoint:** your `kv_demo` project runs the existing `src/demo.cpp`, and you have verified `ready` and `missing`. Continue with [02 — Foundations](tutorials/02-foundations.md). Lesson 01 is now a reference for settings and projects you will add later; do not repeat setup.
+> **Status: work in progress.** The single-lock store and its functional tests are done. The sharded store, concurrent tests and benchmarks are still being built. No performance numbers are published until they've been measured.
 
-| Date | Lesson | Deliverable and stopping condition |
-|---|---|---|
-| Sep 25 | [01 — Setup](tutorials/01-setup.md), [02 — Foundations](tutorials/02-foundations.md) | A compiled smoke test; explain ownership, optional values, and hash lookup. |
-| Sep 26 | [03 — Contract and sequential store](tutorials/03-contract-and-sequential-store.md), [04 — Functional tests](tutorials/04-functional-tests.md) | All four operations pass edge-case tests. |
-| Sep 27 | [05 — Threads and the single-lock baseline](tutorials/05-threads-and-single-lock.md) | Baseline locks every map access; threads join; returned values own their data. |
-| Sep 28 | [06 — Sharding](tutorials/06-sharding.md), [07 — Concurrent tests](tutorials/07-concurrent-tests.md) | Both implementations pass deterministic and shared-key tests. |
-| Sep 29 | [08 — Benchmarking](tutorials/08-benchmarking.md) | Raw repeated measurements for both stores, workloads, and thread counts. |
-| Sep 30 | [09 — Explain and deliver](tutorials/09-explain-and-deliver.md) | Clean build, evidence, honest conclusions, and a five-minute walkthrough. |
+## API
 
-Budget roughly 3–5 focused hours a day, with extra time if C++ is still unfamiliar. Use September 30 for verification and explanation rather than new features. If behind, reduce benchmark combinations and skip optional extensions; retain both implementations, correctness tests, and both workload types.
+Both stores expose the same interface:
 
-For each lesson: predict the outcome, implement, run, explain in your own words, then record evidence in [the work log](WORK_LOG.md). Attempt the exercises before opening any hints. Passing a checkpoint means you can explain the result as well as run it.
+```cpp
+#include "kv/single_lock_store.hpp"
 
-Use [01a — Git in Visual Studio](tutorials/01a-git-workflow.md) throughout the project to review, stage, commit, and push each milestone. It covers both the built-in UI and optional Git commands in Visual Studio's terminal, using this existing repository.
+kv::SingleLockStore store;
 
-## Visual Studio 2026 workflow
-
-Open `ConcurrentKV/ConcurrentKV.slnx` in Visual Studio. Your existing `kv_demo` project is enough for lessons 02–03. Add `kv_tests` at lesson 04 and `kv_bench` at lesson 08 using the steps in lesson 01. Build, debug, and run through the IDE throughout these tutorials.
-
-The existing `.cpp` and `.hpp` files are standard C++ and remain useful. Add them as existing items to the appropriate projects; do not copy them or combine their three entry points into one executable. The demo contains a smoke test; the headers remain unimplemented. Tests and benchmarks deliberately return failure until you implement them. The former CMake configuration has been removed.
-
-```text
-concurrent-key-value-store/
-  README.md
-  ConcurrentKV/
-    ConcurrentKV.slnx           # open this solution in Visual Studio
-    kv_demo/                   # already created
-    kv_tests/                  # add at lesson 04
-    kv_bench/                  # add at lesson 08
-  include/kv/single_lock_store.hpp
-  include/kv/sharded_store.hpp
-  src/demo.cpp
-  tests/store_tests.cpp
-  bench/store_bench.cpp
-  results/                      # measured CSV and report
-  tutorials/
-  WORK_LOG.md
+store.put("user:1", "ada");          // insert or overwrite
+std::optional<std::string> v = store.get("user:1");   // returns an owned copy, or std::nullopt
+bool present = store.contains("user:1");
+bool removed = store.erase("user:1");               // true if the key existed
 ```
 
-Use header-defined classes to keep the first build small. The baseline class starts sequential in lesson 03 and becomes thread-safe in lesson 05. Do not use that early version from concurrent threads.
+Design notes:
 
-## Scope and completion
+- `get` returns a **copy** wrapped in `std::optional`, never a reference into the map, so callers can't hold a pointer that another thread later invalidates.
+- Locks use RAII (`std::lock_guard`), so they're released on every exit path, including exceptions.
+- The mutex is `mutable`, which lets read-only methods (`get`, `contains`) stay `const` while still locking.
 
-Required: `put`, `get`, `erase`, `contains`; overwrite semantics; owned return values; exclusive mutexes and RAII guards; fixed-count sharding; a retained baseline; functional and concurrent tests; read-heavy and mixed benchmarks across thread counts.
+## Roadmap
 
-Out of scope: networking, persistence, TTL, eviction, transactions, lock-free algorithms, dynamic resharding, and production readiness. A command-line demonstration is enough; this is a library project, not a database server.
+| Component | Status |
+|---|---|
+| `SingleLockStore`: `put` / `get` / `erase` / `contains` | ✅ Done |
+| Functional tests (contract, overwrite, 10k-key growth) | ✅ Done |
+| `ShardedStore<N>` with per-shard mutexes | 🚧 In progress |
+| Concurrent tests (disjoint keys and shared hot keys) | ⏳ Planned |
+| Benchmarks: read-heavy and mixed workloads, scaling with thread count | ⏳ Planned |
+| Results write-up with raw CSV | ⏳ Planned |
 
-The résumé describes the destination. Until your implementation and evidence exist, describe this as **in progress**. Never invent performance figures or claim a diagnostic check passed when it was not run. Use [the final checklist](tutorials/09-explain-and-deliver.md) to determine what you can defend.
+**Out of scope:** networking, persistence, TTL and eviction, transactions, lock-free structures and dynamic resharding. This is a library for studying lock contention, not a database server.
 
-Technical references are linked in the lessons. They are supplementary, not prerequisites. The C++ draft is a living reference; this project deliberately uses C++17 features only.
+## Layout
+
+```text
+include/kv/
+  single_lock_store.hpp   # baseline: one map, one mutex
+  sharded_store.hpp       # sharded design (in progress)
+src/demo.cpp              # small usage demo
+tests/store_tests.cpp     # functional and concurrent tests
+bench/store_bench.cpp     # throughput benchmark (planned)
+ConcurrentKV/             # Visual Studio solution
+tutorials/                # step-by-step build notes
+WORK_LOG.md               # progress log
+```
+
+## Building
+
+The stores are header-only. The demo, tests and benchmark are separate executables.
+
+Open `ConcurrentKV/ConcurrentKV.slnx` in Visual Studio, select `x64`, and run the `kv_demo` or `kv_tests` project. Use the `Release` configuration for any benchmarking.
+
+So far it has only been built with MSVC. Support for GCC and Clang is planned.
+
+## Tutorials
+
+This repo was built step by step. The [tutorials](tutorials/README.md) cover each stage: the store's contract, threads and the single-lock baseline, sharding, concurrent testing, and how to benchmark honestly.
