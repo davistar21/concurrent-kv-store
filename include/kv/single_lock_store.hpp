@@ -1,8 +1,7 @@
 #pragma once
 
-// Lesson 03: define kv::SingleLockStore and its four public operations here.
-// Define methods inside the class body for this header-only project.
-// Lesson 05: add the mutex and RAII guards before using concurrent callers.
+// SingleLockStore: the baseline thread-safe store.
+// One unordered_map guarded by one mutex; every operation takes the lock.
 
 #include <optional>
 #include <string>

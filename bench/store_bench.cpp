@@ -1,10 +1,10 @@
 #include <iostream>
 
-// Lesson 08: implement shared trial logic and the benchmark matrix here.
-// Write measured CSV to results/raw.csv outside timed regions.
-// Run kv_bench in Visual Studio using Release | x64 without the debugger.
+// Throughput benchmark: SingleLockStore vs ShardedStore across thread counts,
+// for read-heavy and mixed workloads. Results go to results/raw.csv.
+// Run in Release | x64 without the debugger attached.
 
 int main() {
-    std::cerr << "Benchmark has not been implemented. Start lesson 08.\n";
+    std::cerr << "Benchmark not implemented yet.\n";
     return 1;
 }

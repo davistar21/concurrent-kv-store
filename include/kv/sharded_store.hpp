@@ -1,8 +1,9 @@
 #pragma once
 
-// Lesson 06: define kv::ShardedStore<ShardCount> here.
-// Preserve the baseline's public API; each shard owns its map and mutex.
+// ShardedStore<ShardCount>: keys are hashed across a fixed number of shards,
+// each with its own map and mutex. Same public API as SingleLockStore.
+// Status: in progress.
 
 namespace kv {
-// Your implementation goes here.
+// TODO: implement ShardedStore.
 }
